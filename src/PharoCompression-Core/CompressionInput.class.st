@@ -247,3 +247,10 @@ CompressionInput >> source [
 
 	^ source
 ]
+
+{ #category : 'accessing' }
+CompressionInput >> startPosition: anInteger [
+	"Say where my first byte is in something larger, so that errors have the right position."
+
+	base := anInteger
+]

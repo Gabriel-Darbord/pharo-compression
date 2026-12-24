@@ -1,0 +1,80 @@
+"
+I read an xz file: one stream or several, with zeros between them or not. A stream has a header, blocks, an index with their sizes, and a footer.
+
+	(XzDecoder on: (CompressionInput onBytes: (Xz compress: 'hello' asByteArray))) upToEnd asString. ""'hello'""
+
+The check of a block comes at its end, so a stream over me gives the first bytes of a damaged block before the error.
+"
+Class {
+	#name : 'XzDecoder',
+	#superclass : 'CompressionDecoder',
+	#instVars : [
+		'flags',
+		'blockReader',
+		'digest'
+	],
+	#category : 'PharoCompression-Xz-Reading',
+	#package : 'PharoCompression-Xz',
+	#tag : 'Reading'
+}
+
+{ #category : 'decoding' }
+XzDecoder >> decodeMore [
+
+	flags ifNil: [ ^ self readHeader ].
+	blockReader atEnd ifFalse: [ ^ self providePiece ].
+	input need: 1.
+	(input buffer at: input index + 1) = 0 ifTrue: [ ^ self readIndex ].
+	blockReader start: flags
+]
+
+{ #category : 'reading' }
+XzDecoder >> providePiece [
+
+	blockReader nextPiece.
+	blockReader atEnd ifTrue: [ digest add: blockReader unpaddedSize with: blockReader originalSize ].
+	self provide: blockReader piece from: blockReader pieceStart to: blockReader pieceEnd
+]
+
+{ #category : 'reading' }
+XzDecoder >> readBetweenStreams [
+	"Zeros may follow, four at a time, and another stream. Look before taking a byte, because what follows may belong to somebody else."
+
+	| next |
+	[ (next := input peek: 4) = #[ 0 0 0 0 ] ] whileTrue: [ input skip: 4 ].
+	next ifEmpty: [ ^ self finish ].
+	(Xz matches: (input peek: 6)) ifTrue: [ ^ self ].
+	allowsTrailingData ifTrue: [ ^ self finish ].
+	input signalError: 'There are other bytes after the end'
+]
+
+{ #category : 'reading' }
+XzDecoder >> readHeader [
+
+	flags := XzStreamFlags readHeaderFrom: input.
+	digest := XzIndexDigest new
+]
+
+{ #category : 'reading' }
+XzDecoder >> readIndex [
+	"The index and the footer must agree with what came before."
+
+	| reader found footer |
+	reader := XzIndexReader on: input.
+	found := XzIndexDigest new.
+	reader readCount = digest count ifTrue: [
+		reader recordsDo: [ :unpaddedSize :originalSize | found add: unpaddedSize with: originalSize ] ].
+	(found matches: digest) ifFalse: [ input signalError: 'The index has other blocks than the file' ].
+	footer := XzStreamFlags readFooterFrom: input.
+	footer indexSize = reader size ifFalse: [ input signalError: 'The footer has another size for the index' ].
+	(footer hasSameCheckAs: flags) ifFalse: [ input signalError: 'The footer has another check than the header' ].
+	flags := nil.
+	self readBetweenStreams
+]
+
+{ #category : 'initialization' }
+XzDecoder >> setInput: aCompressionInput [
+
+	super setInput: aCompressionInput.
+	blockReader := XzBlockReader on: aCompressionInput owner: self
+]

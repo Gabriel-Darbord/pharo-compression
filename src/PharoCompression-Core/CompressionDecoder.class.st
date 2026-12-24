@@ -112,6 +112,12 @@ CompressionDecoder >> initialize [
 ]
 
 { #category : 'options' }
+CompressionDecoder >> maximumMemory [
+
+	^ maximumMemory
+]
+
+{ #category : 'options' }
 CompressionDecoder >> maximumMemory: anInteger [
 	"The number of bytes that I may need for my own work."
 
