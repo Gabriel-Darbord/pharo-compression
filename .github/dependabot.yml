@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Keeps the commits the workflows pin their actions to current, in one pull
+  # request a month. The versions in checks/get-references.sh do not move by
+  # themselves: they are the ones this library is checked against.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

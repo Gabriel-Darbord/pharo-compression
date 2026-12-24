@@ -56,6 +56,33 @@ Bzip2Test >> testRandomisedBlock [
 ]
 
 { #category : 'tests' }
+Bzip2Test >> testRunWithoutItsLength [
+	"After four equal bytes, a block must have the number of the others. The checksums are right here, so only this can be wrong."
+
+	| checksum packed |
+	checksum := (Bzip2Checksum new
+		             update: #[ 97 97 97 97 ] from: 1 to: 4;
+		             yourself) value.
+	packed := [ :size |
+		          | output writer |
+		          output := CompressionOutput new.
+		          output nextPutAll: 'BZh1' asByteArray.
+		          writer := Bzip2BitWriter on: output.
+		          (Bzip2BlockWriter on: writer) write: #[ 97 97 97 97 0 ] size: size checksum: checksum.
+		          writer
+			          nextPutBits: 16r177245385090 count: 48;
+			          nextPutBits: checksum count: 32;
+			          fillByte.
+		          output contents ].
+	self assert: (Bzip2 decompress: (packed value: 5)) equals: #[ 97 97 97 97 ].
+	self
+		should: [ Bzip2 decompress: (packed value: 4) ]
+		raise: CompressionError
+		whoseDescriptionIncludes: 'length of its last run'
+		description: 'The number is missing'
+]
+
+{ #category : 'tests' }
 Bzip2Test >> testRunsOfEachLength [
 
 	1 to: 600 do: [ :length |

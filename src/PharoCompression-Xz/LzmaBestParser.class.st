@@ -78,17 +78,17 @@ LzmaBestParser >> arriveAt: node [
 ]
 
 { #category : 'private' }
-LzmaBestParser >> collectStepsTo: last [
-	"Go back from the last node to the first, then put the steps the right way round."
+LzmaBestParser >> collectStepsTo: anInteger [
+	"Go back from this node to the first, then put the steps the right way round."
 
 	| node count |
 	count := 0.
-	node := last.
+	node := anInteger.
 	[ node > 1 ] whileTrue: [
 			count := count + 1.
 			node := node - (lengths at: node) ].
 	stepCount := count.
-	node := last.
+	node := anInteger.
 	[ node > 1 ] whileTrue: [
 			stepLengths at: count put: (lengths at: node).
 			stepDistances at: count put: (distances at: node).

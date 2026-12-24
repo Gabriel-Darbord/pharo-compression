@@ -1,0 +1,15 @@
+SmalltalkCISpec {
+  #loading : [
+    SCIMetacelloLoadSpec {
+      #baseline : 'PharoCompression',
+      #directory : 'src',
+      #load : [ 'all' ],
+      #ignoreImage : true,
+      #onConflict : #useIncoming,
+      #onUpgrade : #useIncoming
+    }
+  ],
+  #testing : {
+    #packages : [ 'PharoCompression-Tests', 'PharoCompression-Tar-Tests', 'PharoCompression-Avro-Tests', 'PharoCompression-Inspector-Tests' ]
+  }
+}

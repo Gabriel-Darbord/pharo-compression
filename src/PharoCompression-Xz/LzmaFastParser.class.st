@@ -21,10 +21,10 @@ Class {
 LzmaFastParser >> hasRepeatOf: length at: place [
 	"Tell if so many bytes are equal at one of the last distances."
 
-	^ ((self repeatedAt: place distance: writer distance0) >= length or: [
-		   (self repeatedAt: place distance: writer distance1) >= length ]) or: [
-		  (self repeatedAt: place distance: writer distance2) >= length or: [
-			  (self repeatedAt: place distance: writer distance3) >= length ] ]
+	^ (self repeatedAt: place distance: writer distance0) >= length or: [
+			  (self repeatedAt: place distance: writer distance1) >= length or: [
+				  (self repeatedAt: place distance: writer distance2) >= length or: [
+					  (self repeatedAt: place distance: writer distance3) >= length ] ] ]
 ]
 
 { #category : 'private' }

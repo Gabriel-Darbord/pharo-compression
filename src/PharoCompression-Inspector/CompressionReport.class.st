@@ -94,11 +94,12 @@ CompressionReport >> inspectionParts: aBuilder [
 	<inspectorPresentationOrder: 0 title: 'Parts'>
 	| table |
 	table := aBuilder newTable.
-	self class columns do: [ :column |
+	self class columns with: #( 130 90 90 90 nil ) do: [ :column :width |
 			table addColumn: (SpStringTableColumn new
 					 title: column key;
 					 evaluated: column value;
 					 beSortable;
+					 width: width;
 					 yourself) ].
 	table
 		beResizable;
@@ -145,9 +146,9 @@ CompressionReport >> read: aByteArray format: aFormat [
 	[ [ decoder isFinished or: [ parts size >= self class maximumParts ] ] whileFalse: [ decoder step ] ]
 		on: CompressionError
 		do: [ :signal | error := signal description ].
-	decoder isFinished ifFalse: [
-			decoder endLastPart.
-			error ifNil: [ error := 'There are more parts than I show' ] ]
+	decoder isFinished ifTrue: [ ^ self ].
+	decoder endLastPart.
+	error ifNil: [ error := 'There are more parts than I show' ]
 ]
 
 { #category : 'accessing' }
