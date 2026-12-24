@@ -23,7 +23,8 @@ Class {
 		'isBusy',
 		'maximumSize',
 		'maximumMemory',
-		'allowsTrailingData'
+		'allowsTrailingData',
+		'parts'
 	],
 	#category : 'PharoCompression-Core-Reading',
 	#package : 'PharoCompression-Core',
@@ -81,6 +82,27 @@ CompressionDecoder >> decodeMore [
 	self subclassResponsibility
 ]
 
+{ #category : 'parts' }
+CompressionDecoder >> describePart: aBlock [
+	"The block answers a string about the last part. It is not asked if nobody wants the list."
+
+	parts ifNotNil: [ parts last details: aBlock value ]
+]
+
+{ #category : 'parts' }
+CompressionDecoder >> endLastPart [
+	"The last part ends where I am. This is right at the end of the data, and good enough after an error."
+
+	self endPartAt: input position
+]
+
+{ #category : 'parts' }
+CompressionDecoder >> endPartAt: aNumber [
+
+	parts ifEmpty: [ ^ self ].
+	parts last endAt: aNumber original: produced
+]
+
 { #category : 'reading' }
 CompressionDecoder >> fillOutput [
 	"Have at least one byte of the original, or answer false at the end."
@@ -94,7 +116,8 @@ CompressionDecoder >> fillOutput [
 { #category : 'decoding' }
 CompressionDecoder >> finish [
 
-	finished := true
+	finished := true.
+	parts ifNotNil: [ self endLastPart ]
 ]
 
 { #category : 'initialization' }
@@ -109,6 +132,13 @@ CompressionDecoder >> initialize [
 	isBusy := false.
 	allowsTrailingData := false.
 	maximumMemory := self class defaultMaximumMemory
+]
+
+{ #category : 'testing' }
+CompressionDecoder >> isFinished [
+	"Tell if all data was decoded. Some of it may still wait to be read from me."
+
+	^ finished
 ]
 
 { #category : 'options' }
@@ -137,6 +167,12 @@ CompressionDecoder >> next [
 
 	outputIndex < outputLimit ifFalse: [ self fillOutput ifFalse: [ ^ nil ] ].
 	^ output at: (outputIndex := outputIndex + 1)
+]
+
+{ #category : 'parts' }
+CompressionDecoder >> parts [
+
+	^ parts
 ]
 
 { #category : 'reading' }
@@ -194,6 +230,13 @@ CompressionDecoder >> readSomeInto: aCollection startingAt: start count: count [
 	^ size
 ]
 
+{ #category : 'parts' }
+CompressionDecoder >> recordParts [
+	"Keep a list of the parts of the file from now on. Without this, nothing is kept."
+
+	parts := OrderedCollection new
+]
+
 { #category : 'initialization' }
 CompressionDecoder >> setInput: aCompressionInput [
 
@@ -212,6 +255,15 @@ CompressionDecoder >> skip: count [
 			outputIndex := outputIndex + size.
 			left := left - size ].
 	^ count - left
+]
+
+{ #category : 'parts' }
+CompressionDecoder >> startPart: aString at: aNumber [
+	"A part of the file begins there, and the one before it ends."
+
+	parts ifNil: [ ^ self ].
+	self endPartAt: aNumber.
+	parts add: (CompressionPart kind: aString at: aNumber original: produced)
 ]
 
 { #category : 'reading' }

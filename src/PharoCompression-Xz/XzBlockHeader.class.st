@@ -29,6 +29,18 @@ XzBlockHeader class >> readFrom: aCompressionInput [
 		  yourself
 ]
 
+{ #category : 'printing' }
+XzBlockHeader >> description [
+	"The filters in the order of the writer, for somebody who looks at the parts of a file."
+
+	^ String streamContents: [ :stream |
+			  filters reverseDo: [ :each | stream << each class filterName << ', ' ].
+			  stream << 'LZMA2, dictionary: '.
+			  stream print: dictionarySize.
+			  packedSize ifNotNil: [ stream << ', the header has the size in the file' ].
+			  originalSize ifNotNil: [ stream << ', the header has the size of the original' ] ]
+]
+
 { #category : 'accessing' }
 XzBlockHeader >> dictionarySize [
 

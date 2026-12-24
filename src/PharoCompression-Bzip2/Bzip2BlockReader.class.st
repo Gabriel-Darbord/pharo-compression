@@ -117,6 +117,19 @@ Bzip2BlockReader >> checksum [
 	^ checksum bitXor: 16rFFFFFFFF
 ]
 
+{ #category : 'printing' }
+Bzip2BlockReader >> description [
+	"For somebody who looks at the parts of a file."
+
+	^ String streamContents: [ :stream |
+			  stream
+				  << 'sorted bytes: ';
+				  print: size;
+				  << ', codes: ';
+				  print: codes size.
+			  isRandomised ifTrue: [ stream << ', randomised' ] ]
+]
+
 { #category : 'undoing' }
 Bzip2BlockReader >> followLinks [
 

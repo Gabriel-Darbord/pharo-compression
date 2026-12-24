@@ -51,11 +51,20 @@ LzmaDecoder >> readEnd [
 LzmaDecoder >> readHeader [
 
 	| properties dictionarySize size |
+	self startPart: 'header' at: input position.
 	properties := input nextByte.
 	properties < 225 ifFalse: [ input signalError: 'This is not the format lzma' ].
 	dictionarySize := input nextUint32.
 	size := input nextUint32 + (input nextUint32 bitShift: 32).
 	left := size = 16rFFFFFFFFFFFFFFFF ifFalse: [ size ].
+	self describePart: [
+			'lc: {1}, lp: {2}, pb: {3}, dictionary: {4}, size: {5}' format: {
+					(properties \\ 9).
+					(properties // 9 \\ 5).
+					(properties // 45).
+					dictionarySize.
+					(left ifNil: [ 'not known' ]) } ].
+	self startPart: 'data' at: input position.
 	reader setProperties: properties.
 	reader resetDictionary: dictionarySize.
 	reader resetState.

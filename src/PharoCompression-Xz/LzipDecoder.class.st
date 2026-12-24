@@ -65,16 +65,23 @@ LzipDecoder >> readDictionarySize [
 { #category : 'reading' }
 LzipDecoder >> readHeader [
 
-	| header |
+	| header dictionarySize |
 	start := input position.
+	self startPart: 'header' at: start.
 	header := input next: 5.
 	(Lzip matches: header) ifFalse: [ input signalError: 'This is not the format lzip' ].
 	header last > 1 ifTrue: [ input signalUnsupported: ('Version {1} of the format lzip is not known' format: { header last }) ].
 	version := header last.
 	checksum := CompressionCrc32 new.
 	originalSize := 0.
+	dictionarySize := self readDictionarySize.
+	self describePart: [
+			'version: {1}, dictionary: {2}' format: {
+					version.
+					dictionarySize } ].
+	self startPart: 'data' at: input position.
 	reader setProperties: 93.
-	reader resetDictionary: self readDictionarySize.
+	reader resetDictionary: dictionarySize.
 	reader resetState.
 	reader startStream
 ]
@@ -89,6 +96,7 @@ LzipDecoder >> readSize [
 LzipDecoder >> readTrailer [
 
 	reader finishStream.
+	self startPart: 'checksum and sizes' at: input position.
 	(input next: 4) = checksum bytes ifFalse: [ input signalError: 'The CRC32 is wrong' ].
 	self readSize = originalSize ifFalse: [ input signalError: 'The original has another size than the file says' ].
 	version = 0 ifFalse: [

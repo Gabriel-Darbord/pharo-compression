@@ -22,7 +22,9 @@ SnappyFramedDecoder >> decodeMore [
 	| isFirst type size |
 	isFirst := input position = 0.
 	(isFirst not and: [ input atEnd ]) ifTrue: [ ^ self finish ].
+	self startPart: 'chunk' at: input position.
 	type := input nextByte.
+	self describePart: [ self descriptionOf: type ].
 	(isFirst and: [ type ~= 255 ]) ifTrue: [ input signalError: 'This is not the framed format of Snappy' ].
 	size := input nextByte + (input nextByte bitShift: 8) + (input nextByte bitShift: 16).
 	type = 0 ifTrue: [ ^ self readCompressed: size ].
@@ -30,6 +32,16 @@ SnappyFramedDecoder >> decodeMore [
 	type = 255 ifTrue: [ ^ self readIdentifier: size ].
 	type < 128 ifTrue: [ input signalUnsupported: ('A chunk has the type {1}, which nobody may skip' format: { type }) ].
 	input skip: size
+]
+
+{ #category : 'decoding' }
+SnappyFramedDecoder >> descriptionOf: aType [
+
+	aType = 0 ifTrue: [ ^ 'compressed' ].
+	aType = 1 ifTrue: [ ^ 'stored' ].
+	aType = 254 ifTrue: [ ^ 'padding' ].
+	aType = 255 ifTrue: [ ^ 'name of the format' ].
+	^ 'type ' , aType printString
 ]
 
 { #category : 'decoding' }

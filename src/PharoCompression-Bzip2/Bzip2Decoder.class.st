@@ -55,22 +55,29 @@ Bzip2Decoder >> readEnd [
 Bzip2Decoder >> readHeader [
 
 	| header |
+	self startPart: 'header' at: input position.
 	header := input next: 4.
 	(header beginsWith: #[ 66 90 48 ]) ifTrue: [ input signalUnsupported: 'This is a file of the first bzip, not of bzip2' ].
 	(Bzip2 matches: header) ifFalse: [ input signalError: 'This is not the format bzip2' ].
-	self startStream: header last - 48
+	self startStream: header last - 48.
+	self describePart: [ 'blocks of up to {1} bytes' format: { (level * 100000) } ]
 ]
 
 { #category : 'reading' }
 Bzip2Decoder >> readNextPart [
 	"The numbers are the first digits of pi, and of its square root."
 
-	| mark |
+	| start mark |
+	start := reader bitPosition / 8.
 	mark := reader nextBits: 48.
 	mark = 16r314159265359 ifTrue: [
+			self startPart: 'block' at: start.
 			blockReader read.
+			self describePart: [ blockReader description ].
 			^ self providePiece ].
-	mark = 16r177245385090 ifTrue: [ ^ self readEnd ].
+	mark = 16r177245385090 ifTrue: [
+			self startPart: 'end of the stream' at: start.
+			^ self readEnd ].
 	input signalError: 'There is no block where one should begin'
 ]
 

@@ -16,6 +16,7 @@ Class {
 SnappyDecoder >> decodeMore [
 
 	| reader end size |
+	self startPart: 'block' at: input position.
 	self loadInput.
 	end := input limit.
 	reader := SnappyBlockReader on: input.

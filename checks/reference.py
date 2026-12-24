@@ -157,6 +157,10 @@ class Lzma(Streams):
     def reader(self):
         return lzma.LZMADecompressor(lzma.FORMAT_ALONE)
 
+    def can_judge(self, packed):
+        """The format allows lc up to 8 and lp up to 4, and Pharo reads all of them. liblzma refuses a sum over 4."""
+        return not packed or packed[0] >= 225 or packed[0] % 9 + packed[0] // 9 % 5 <= 4
+
     def pack(self, data, number):
         lc, lp, pb = Xz.properties[number // 10 % 6]
         options = {"id": lzma.FILTER_LZMA1, "preset": number % 10, "lc": lc, "lp": lp, "pb": pb}
@@ -255,7 +259,12 @@ def damage(name, packed, count, seed, damaged_name, verdicts):
     library = globals()[name]()
     rng = random.Random(int(seed))
     sources = [data for data in records.read(packed) if len(data) < 50_000]
-    items = [damaged(sources[number % len(sources)], rng) for number in range(int(count))]
+    can_judge = getattr(library, "can_judge", lambda item: True)
+    items = []
+    while len(items) < int(count):
+        item = damaged(sources[len(items) % len(sources)], rng)
+        if can_judge(item):
+            items.append(item)
     records.write(damaged_name, items)
     refused = 0
 
