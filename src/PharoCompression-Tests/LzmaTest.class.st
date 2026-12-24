@@ -32,6 +32,16 @@ LzmaTest >> testCannotWrite [
 ]
 
 { #category : 'tests' }
+LzmaTest >> testDamageAtTheEndComesAfterTheLastPiece [
+	"All bytes can be read first, then each read signals the error."
+
+	| stream |
+	stream := Lzma readStreamOn: (self packedSmall , #[ 1 ]) readStream.
+	self assert: (stream next: self small size) equals: self small.
+	2 timesRepeat: [ self should: [ stream next ] raise: CompressionError ]
+]
+
+{ #category : 'tests' }
 LzmaTest >> testKnownSize [
 	"The size in the header must be the right one, with the mark at the end."
 

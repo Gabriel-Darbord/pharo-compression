@@ -21,7 +21,7 @@ SnappyDecoder >> decodeMore [
 	reader := SnappyBlockReader on: input.
 	size := reader readSizeBefore: end.
 	self checkSize: size.
-	input source ifNotNil: [ self checkMemory: input available + size ].
+	input source ifNotNil: [ self checkMemory: input buffer size + size ].
 	self provide: (reader read: size before: end) from: 1 to: size.
 	self finish
 ]
@@ -30,5 +30,5 @@ SnappyDecoder >> decodeMore [
 SnappyDecoder >> loadInput [
 	"Have everything up to the end in the buffer."
 
-	[ input ensure: input available + 1 ] whileTrue: [ input source ifNotNil: [ self checkMemory: input available ] ]
+	[ input ensure: input available + 1 ] whileTrue: [ input source ifNotNil: [ self checkMemory: input buffer size ] ]
 ]

@@ -23,9 +23,10 @@ CompressionCommentsTest >> examplesIn: aString [
 
 { #category : 'private' }
 CompressionCommentsTest >> packages [
-	"All packages of this repository that are loaded."
+	"All packages of this repository that are loaded, without the one that needs files of the native tools."
 
-	^ PackageOrganizer default packages select: [ :each | each name beginsWith: 'PharoCompression-' ]
+	^ PackageOrganizer default packages select: [ :each |
+		  (each name beginsWith: 'PharoCompression-') and: [ each name ~= 'PharoCompression-Checks' ] ]
 ]
 
 { #category : 'private' }

@@ -7,6 +7,19 @@ Class {
 }
 
 { #category : 'tests' }
+CompressionInputTest >> testBufferGrowsSeldom [
+	"A decoder that needs everything at once must not copy it for each small piece. A buffer twice as large each time is enough."
+
+	| input buffers |
+	input := CompressionInput on: (ByteArray new: 10000 withAll: 7) readStream pieceSize: 1.
+	buffers := IdentitySet new.
+	[ input ensure: input available + 1 ] whileTrue: [ buffers add: input buffer ].
+	self assert: input available equals: 10000.
+	self assert: buffers size < 12.
+	self assert: (input next: 10000) equals: (ByteArray new: 10000 withAll: 7)
+]
+
+{ #category : 'tests' }
 CompressionInputTest >> testEarlyEnd [
 
 	| input |

@@ -45,6 +45,13 @@ CompressionReadStream class >> onBytes: aByteArray [
 ]
 
 { #category : 'instance creation' }
+CompressionReadStream class >> onDecoder: aCompressionDecoder [
+	"The stream has nothing to close."
+
+	^ self basicNew setSource: nil decoder: aCompressionDecoder
+]
+
+{ #category : 'instance creation' }
 CompressionReadStream class >> onInput: aCompressionInput [
 
 	^ self

@@ -25,32 +25,26 @@ LzmaDecoder >> countPiece [
 
 { #category : 'decoding' }
 LzmaDecoder >> decodeMore [
+	"The end is checked in a step of its own. An error in the step of a piece would come before the piece is read."
 
 	reader isEnded ifNil: [ ^ self readHeader ].
-	left = 0 ifTrue: [ ^ self readEnd ].
+	(reader isEnded or: [ left = 0 ]) ifTrue: [ ^ self readEnd ].
 	reader startPiece.
 	left
 		ifNil: [ reader decodeStreamTo: (reader pieceEndFor: SmallInteger maxVal) end: SmallInteger maxVal ]
 		ifNotNil: [ reader decodeStreamTo: (reader pieceEndFor: left) end: reader written + left ].
 	self countPiece.
-	self provide: reader window from: reader pieceStart to: reader written.
-	reader isEnded ifTrue: [ self finishData ]
-]
-
-{ #category : 'reading' }
-LzmaDecoder >> finishData [
-
-	reader finishStream.
-	(allowsTrailingData or: [ input atEnd ]) ifFalse: [ input signalError: 'There are other bytes after the end' ].
-	self finish
+	self provide: reader window from: reader pieceStart to: reader written
 ]
 
 { #category : 'reading' }
 LzmaDecoder >> readEnd [
-	"All bytes are there. The data ends here, or it still has the mark."
+	"All bytes are there. If the header told the size, the mark for the end can still come."
 
-	reader isAtNumberEnd ifFalse: [ reader readEndMark ].
-	self finishData
+	(reader isEnded or: [ reader isAtNumberEnd ]) ifFalse: [ reader readEndMark ].
+	reader finishStream.
+	(allowsTrailingData or: [ input atEnd ]) ifFalse: [ input signalError: 'There are other bytes after the end' ].
+	self finish
 ]
 
 { #category : 'reading' }

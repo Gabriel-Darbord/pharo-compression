@@ -75,26 +75,15 @@ CompressionInput >> ensure: count [
 
 { #category : 'filling' }
 CompressionInput >> fill: count [
-	"Get the next piece. Move the bytes that are not read yet to the front, and make the buffer larger only as bytes really come."
+	"Get the next piece. The buffer gets larger only as bytes really come, whatever `count` says."
 
-	| kept wanted got target |
+	| kept wanted got |
 	source ifNil: [ ^ false ].
 	kept := limit - index.
 	wanted := (count - kept min: (kept max: 65536)) max: pieceSize.
-	target := kept + wanted > buffer size
-		          ifTrue: [ ByteArray new: kept + wanted ]
-		          ifFalse: [ buffer ].
-	target
-		replaceFrom: 1
-		to: kept
-		with: buffer
-		startingAt: index + 1.
-	base := base + index.
-	buffer := target.
-	index := 0.
-	limit := kept.
-	got := source readInto: buffer startingAt: kept + 1 count: wanted.
-	limit := kept + got.
+	limit + wanted > buffer size ifTrue: [ self makeRoomFor: kept + wanted ].
+	got := source readInto: buffer startingAt: limit + 1 count: wanted.
+	limit := limit + got.
 	^ got > 0
 ]
 
@@ -125,6 +114,26 @@ CompressionInput >> initialize [
 CompressionInput >> limit [
 
 	^ limit
+]
+
+{ #category : 'filling' }
+CompressionInput >> makeRoomFor: size [
+	"Move the bytes that are not read yet to the front. If they fill more than half of the buffer, take one that is twice as large: moving them for each small piece would cost more and more time."
+
+	| kept target |
+	kept := limit - index.
+	target := (size > buffer size or: [ kept * 2 > buffer size ])
+		          ifTrue: [ ByteArray new: (kept * 2 max: size) ]
+		          ifFalse: [ buffer ].
+	target
+		replaceFrom: 1
+		to: kept
+		with: buffer
+		startingAt: index + 1.
+	base := base + index.
+	buffer := target.
+	index := 0.
+	limit := kept
 ]
 
 { #category : 'reading' }
