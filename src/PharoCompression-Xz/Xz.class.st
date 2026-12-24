@@ -24,6 +24,12 @@ Xz class >> decoderClass [
 ]
 
 { #category : 'accessing' }
+Xz class >> encoderClass [
+
+	^ XzEncoder
+]
+
+{ #category : 'accessing' }
 Xz class >> fileExtensions [
 
 	^ #( 'xz' 'txz' )
@@ -33,6 +39,12 @@ Xz class >> fileExtensions [
 Xz class >> formatName [
 
 	^ 'xz'
+]
+
+{ #category : 'accessing' }
+Xz class >> levels [
+
+	^ 1 to: 2
 ]
 
 { #category : 'testing' }

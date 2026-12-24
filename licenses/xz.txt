@@ -4,6 +4,10 @@ From XZ Utils, https://github.com/tukaani-project/xz at commit
 - The test files in the class XzTestFiles are its folder tests/files.
 - The subclasses of XzCodeFilter follow its files src/liblzma/simple/*.c, by
   Igor Pavlov and Lasse Collin.
+- The rules of the class LzmaFastParser follow its file
+  src/liblzma/lzma/lzma_encoder_optimum_fast.c, and the search in the class
+  LzmaBinaryTrees follows its file src/liblzma/lz/lz_encoder_mf.c, both by
+  the same authors.
 
 Copyright (C) The XZ Utils authors and contributors. The licence, 0BSD, follows.
 

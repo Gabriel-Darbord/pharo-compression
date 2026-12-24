@@ -156,7 +156,11 @@ CompressionFormatTest >> testFinish [
 	size := target position.
 	stream finish.
 	self assert: target position equals: size.
-	self should: [ stream nextPut: 1 ] raise: Error.
+	self
+		should: [ stream nextPut: 1 ]
+		raise: Error
+		whoseDescriptionIncludes: 'nothing can follow'
+		description: 'the end is written'.
 	self assert: target position equals: size
 ]
 
@@ -184,7 +188,11 @@ CompressionFormatTest >> testLevels [
 
 	self skipUnlessItWrites.
 	self assert: (self format levels includes: self format defaultLevel).
-	self should: [ self format compress: #[  ] level: self format levels last + 1 ] raise: Error
+	self
+		should: [ self format compress: #[  ] level: self format levels last + 1 ]
+		raise: Error
+		whoseDescriptionIncludes: 'has the levels'
+		description: 'there is no such level'
 ]
 
 { #category : 'tests' }
