@@ -50,7 +50,9 @@ checks/tar.sh "$VM" "$IMAGE" ../references/snappy
 - each good test file gives the bytes of the native tool, each bad one gives an error, and each file that needs something unknown gives an error that says so,
 - Pharo reads what the native library writes, with every level, check and filter, at once and in pieces,
 - the native library reads what Pharo writes at each level, at once and in pieces with `flush`,
-- damaged data gives an error or the bytes that the native library reads, in a short time and within the limit of memory,
+- damaged data gives an error or the bytes that the native library reads,
+- each damaged record takes at most 5 seconds, and the image does not grow by more than 256 MB,
+- with a small limit of memory, a reader gives the right bytes or a `CompressionLimitError`, and never keeps more than the limit and half a megabyte for its tables,
 - a stream that found an error signals it again at each later read.
 
 `avro.sh` exchanges files with the two Python packages for Avro. `tar.sh` reads archives of Python and of the command `tar`.
@@ -59,9 +61,9 @@ The inputs are random, but the same ones for the same seed. They have from no by
 
 The report of a check has three numbers for damaged data where Pharo and the native library do not agree:
 
-- **over the limit of memory**: the damaged header asks for more memory than allowed.
+- **over the limit of memory**: the data needs more memory than allowed. This is normal in the two checks `WithLittleMemory`.
 - **refused only here**: Pharo gives an error, and the library gives bytes. For bzip2, this is an impossible Huffman code that no symbol uses.
-- **wrong**: both give bytes, but different ones. This must be 0.
+- **wrong**: both give bytes, but different ones, or the time or the memory was too much. This must be 0.
 
 liblzma refuses `.lzma` files whose numbers lc and lp have a sum over 4. The format allows them, and Pharo reads them. The check does not make such files.
 
@@ -73,10 +75,17 @@ liblzma refuses `.lzma` files whose numbers lc and lp have a sum over 4. The for
 
 Some critiques of Pharo stay on purpose:
 
-- **Long methods, high complexity, many arguments and many variables** in the readers, the writers and the searches. These run for each byte, and a message for each step makes them much slower. For the same reason, one of them has its own loop and comparison instead of `to:do:` and `min:`.
+- **Long methods, high complexity, many arguments and many variables** in the readers, the writers and the searches. These run for each byte, and a message for each step makes them much slower. For the same reason, one of them has its own loop and comparison instead of `to:do:` and `min:`. The loop over all records in `CompressionCheck` is long too, but easier to read in one piece.
 - **`at: 1`** where an index is a place in a table, not "the first one".
 - **`A + B * C`**: Pharo goes from left to right, and this is what is meant.
 - **Classes without references**: filters and codecs are found among the subclasses. The check and the benchmark are for you.
 - **`do:` instead of `collect:`** in the tests of tar, because a `TarReader` is no collection.
 - **String concatenation** where a string is short and speed does not matter.
 - **`caseOf:`** in the reader of tar, for the kinds of entries that say more about the next one.
+- **`instVarAt:` and `isKindOf:`** in `CompressionCheck`, which looks into a decoder to count its memory.
+- **`ifTrue:` without `ifFalse:` as an answer**, where the answer is `nil` otherwise, as the comment or the sender says.
+- **Variables that may be read before they are written**: they are written in a block that always runs, or read only after a test that says that they are there.
+- **`or:` instead of a search in a literal** in two filters, and **a second counter** or **`whileTrue:`** in two loops that run for each byte. The step of the loop in `XzX86Filter` is not always the same.
+- **A variable with one literal** in `XzIa64Filter`. It is the table of the format.
+- **`error` in the protocol `accessing`** in `CompressionReport`: it answers why the file could not be read, and signals nothing.
+- **Many methods in `AbstractFileReference`**: this is a class of Pharo. The inspector adds its page there.

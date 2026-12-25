@@ -23,9 +23,9 @@ Class {
 Bzip2Decoder >> decodeMore [
 
 	level ifNil: [ ^ self readHeader ].
-	(blockReader isNotNil and: [ blockReader atEnd not ])
-		ifTrue: [ self providePiece ]
-		ifFalse: [ self readNextPart ]
+	blockReader atEnd
+		ifTrue: [ self readNextPart ]
+		ifFalse: [ self providePiece ]
 ]
 
 { #category : 'reading' }
@@ -85,7 +85,8 @@ Bzip2Decoder >> readNextPart [
 Bzip2Decoder >> setInput: aCompressionInput [
 
 	super setInput: aCompressionInput.
-	reader := Bzip2BitReader on: aCompressionInput
+	reader := Bzip2BitReader on: aCompressionInput.
+	blockReader := Bzip2BlockReader on: reader
 ]
 
 { #category : 'reading' }
@@ -94,7 +95,7 @@ Bzip2Decoder >> startStream: anInteger [
 	| blockSize |
 	blockSize := anInteger * 100000.
 	self checkMemory: (Bzip2BlockReader memoryFor: blockSize).
-	level = anInteger ifFalse: [ blockReader := Bzip2BlockReader on: reader maximumSize: blockSize ].
+	blockReader maximumSize: blockSize.
 	level := anInteger.
 	checksum := 0
 ]

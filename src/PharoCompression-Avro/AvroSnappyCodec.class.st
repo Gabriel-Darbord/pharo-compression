@@ -8,8 +8,9 @@ Class {
 	#superclass : 'AvroCodec',
 	#traits : 'TAvroCompressionCodec',
 	#classTraits : 'TAvroCompressionCodec classTrait',
-	#category : 'PharoCompression-Avro',
-	#package : 'PharoCompression-Avro'
+	#category : 'PharoCompression-Avro-Avro',
+	#package : 'PharoCompression-Avro',
+	#tag : 'Avro'
 }
 
 { #category : 'accessing' }

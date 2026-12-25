@@ -35,6 +35,21 @@ Bzip2Test >> testFirstBzip [
 ]
 
 { #category : 'tests' }
+Bzip2Test >> testManyLevels [
+	"Streams with different levels share one block reader. A new one for each stream would make a small file cost much time."
+
+	| decoder reader |
+	decoder := Bzip2 decoderOnBytes: (ByteArray streamContents: [ :stream |
+				            #( 1 9 1 5 9 ) do: [ :level |
+						            stream
+							            nextPutAll: (Bzip2 compress: self small level: level);
+							            nextPutAll: (Bzip2 compress: #[  ] level: 10 - level) ] ]).
+	reader := decoder instVarNamed: 'blockReader'.
+	self assert: decoder upToEnd equals: (ByteArray streamContents: [ :stream | 5 timesRepeat: [ stream nextPutAll: self small ] ]).
+	self assert: (decoder instVarNamed: 'blockReader') identicalTo: reader
+]
+
+{ #category : 'tests' }
 Bzip2Test >> testMaximumMemory [
 	"A block of level 9 needs 4 500 000 bytes."
 

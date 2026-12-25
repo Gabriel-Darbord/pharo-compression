@@ -29,7 +29,10 @@ SnappyDecoder >> decodeMore [
 
 { #category : 'decoding' }
 SnappyDecoder >> loadInput [
-	"Have everything up to the end in the buffer."
+	"Have everything up to the end in the buffer. Look at the limit before the buffer grows."
 
-	[ input ensure: input available + 1 ] whileTrue: [ input source ifNotNil: [ self checkMemory: input buffer size ] ]
+	input source ifNil: [ ^ self ].
+	[
+		self checkMemory: input memoryForNextPiece.
+		input ensure: input available + 1 ] whileTrue
 ]

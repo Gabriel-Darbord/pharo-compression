@@ -26,18 +26,18 @@ There is a second limit, for the memory that a reader needs for its own work. Th
 ```smalltalk
 (Xz readStreamOn: file)
 	maximumSize: 100000000;
-	maximumMemory: 10000000;
+	maximumMemory: 20000000;
 	upToEnd.
 ```
 
-Data that only says that it is large gets no memory. A dictionary grows with the bytes that are really there.
+Data that only says that it is large gets no memory. The window for the dictionary grows with the bytes that are really there. While it grows, the old window and the new one exist together. So choose a limit of at least one and a half times the dictionary, and half a megabyte. A small file needs less than its dictionary: about three times its original, and 350 KB. A `.lzma` file with unusual options can need 25 MB more.
 
 | Format | Memory for reading |
 | --- | --- |
-| xz, lzma, lzip | The dictionary of the file: 8 MB for `xz -6`, 64 MB for `xz -9`. |
+| xz, lzma, lzip | One and a half times the dictionary of the file: 13 MB for `xz -6`, and 101 MB for `xz -9`. |
 | bzip2 | About 5 MB at most. |
 | framed Snappy | Less than 1 MB. |
-| a block of Snappy | The whole block and its original. |
+| a block of Snappy | The whole block and its original. From a stream, the block needs up to three times its size, because its buffer grows. |
 
 ## Errors
 

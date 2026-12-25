@@ -33,7 +33,7 @@ Class {
 
 { #category : 'accessing' }
 CompressionDecoder class >> defaultMaximumMemory [
-	"128 MB. That is enough for each level of the program xz, whose best one needs 64 MB and a little more."
+	"128 MB. That is enough for each level of the program xz. The best one has a dictionary of 64 MB. One and a half times this, and a little more, is enough while the window grows."
 
 	^ 134217728
 ]

@@ -50,10 +50,10 @@ Bzip2BlockReader class >> memoryFor: maximumSize [
 ]
 
 { #category : 'instance creation' }
-Bzip2BlockReader class >> on: aBitReader maximumSize: anInteger [
-	"No block may be larger."
+Bzip2BlockReader class >> on: aBitReader [
+	"Send me maximumSize: before the first block."
 
-	^ self new setReader: aBitReader maximumSize: anInteger
+	^ self new setReader: aBitReader
 ]
 
 { #category : 'accessing' }
@@ -161,6 +161,14 @@ Bzip2BlockReader >> linkRows [
 			place := places at: byte + 1.
 			places at: byte + 1 put: place + 1.
 			target at: place put: (row bitShift: 8) + byte ]
+]
+
+{ #category : 'initialization' }
+Bzip2BlockReader >> maximumSize: anInteger [
+	"No block may be larger from now on. Keep what I have if it is large enough, because a file can have many small streams with different levels."
+
+	maximumSize := anInteger.
+	block size < anInteger ifTrue: [ block := ByteArray new: anInteger ]
 ]
 
 { #category : 'undoing' }
@@ -341,11 +349,10 @@ Bzip2BlockReader >> readSymbols [
 ]
 
 { #category : 'initialization' }
-Bzip2BlockReader >> setReader: aBitReader maximumSize: anInteger [
+Bzip2BlockReader >> setReader: aBitReader [
 
 	reader := aBitReader.
-	maximumSize := anInteger.
-	block := ByteArray new: anInteger.
+	block := ByteArray new: 0.
 	links := WordArray new: 0.
 	piece := ByteArray new: 65536 + 256.
 	size := 0.

@@ -50,7 +50,7 @@ SnappyFramedTest >> testEveryEarlyEnd [
 
 	| packed |
 	packed := self packedSmall.
-	(0 to: packed size - 1) do: [ :size |
+	0 to: packed size - 1 do: [ :size |
 			size = 10
 				ifTrue: [ self assertEmpty: (self format decompress: (packed first: size)) ]
 				ifFalse: [ self should: [ self format decompress: (packed first: size) ] raise: CompressionTruncatedError ] ]

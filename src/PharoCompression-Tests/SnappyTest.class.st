@@ -58,6 +58,22 @@ SnappyTest >> testMaximumMemory [
 ]
 
 { #category : 'tests' }
+SnappyTest >> testMemoryIsCheckedBeforeItIsTaken [
+	"A block from a stream does not say how long it is, so the buffer grows with it. It must not become larger than the limit first."
+
+	| packed input decoder |
+	packed := Snappy compress: ((CompressionTestInputs seed: 1) noiseOfSize: 300000).
+	input := CompressionInput on: packed readStream pieceSize: 1024.
+	decoder := SnappyDecoder on: input.
+	decoder maximumMemory: 200000.
+	self assertLimitIn: [ decoder upToEnd ].
+	self assert: input buffer size <= 200000.
+	decoder := SnappyDecoder on: (CompressionInput on: packed readStream pieceSize: 1024).
+	decoder maximumMemory: 900000.
+	self assert: (decoder skip: SmallInteger maxVal) equals: 300000
+]
+
+{ #category : 'tests' }
 SnappyTest >> testSizeIsCheckedBeforeMemoryIsTaken [
 	"The block says that it has 4 GB. So few bytes cannot give that, and with more bytes the limit stops it."
 

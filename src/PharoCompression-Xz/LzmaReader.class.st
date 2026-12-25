@@ -167,7 +167,7 @@ LzmaReader >> decode: bytes from: start to: lastIndex upTo: target end: end [
 								ifFalse: [ range2 := range2 - bound. code2 := code2 - bound. probs at: p put: prob - (prob bitShift: -5). symbol := symbol + symbol + 1 ] ] ].
 				place := place + 1.
 				out at: place put: symbol - 256.
-				states := states < 4 ifTrue: [ 0 ] ifFalse: [ states < 10 ifTrue: [ states - 3 ] ifFalse: [ states - 6 ] ] ]
+				states := states < 4 ifTrue: [ 0 ] ifFalse: [ states - (states < 10 ifTrue: [ 3 ] ifFalse: [ 6 ]) ] ]
 			ifFalse: [
 				range2 := range2 - bound.
 				code2 := code2 - bound.
@@ -420,11 +420,12 @@ LzmaReader >> finishStream [
 
 { #category : 'window' }
 LzmaReader >> growWindow: needed limit: largest [
+	"The old window and the new one exist together until the bytes are copied, so both count."
 
 	| size old |
 	size := window size * 2 max: needed.
 	size * 2 > largest ifTrue: [ size := largest ].
-	owner checkMemory: size + written + (probabilities size * 8).
+	owner checkMemory: size + window size + (probabilities size * 8).
 	old := window.
 	window := ByteArray new: size.
 	window
@@ -453,11 +454,12 @@ LzmaReader >> isEnded [
 
 { #category : 'window' }
 LzmaReader >> largestWindow [
-	"The longer the window is, the less often its bytes must move. But a third of the memory must be left for the window before, while it grows, and a little for the rest."
+	"The longer the window is, the less often its bytes must move. But a third of the memory must be left for the window before, while it grows, and a little for the rest. The window before is never larger than half of the largest one, see growWindow:limit: and resetDictionary:."
 
-	| smallest |
+	| smallest allowed |
 	smallest := dictionarySize + self class pieceSize + self class longestMatch + 1.
-	^ dictionarySize + (dictionarySize // 2) min: owner maximumMemory - 262144 // 3 * 2 max: smallest
+	allowed := owner maximumMemory - 262144 - (probabilities size * 8) // 3 * 2.
+	^ dictionarySize + (dictionarySize // 2) min: allowed max: smallest
 ]
 
 { #category : 'window' }
@@ -499,9 +501,12 @@ LzmaReader >> readEndMark [
 
 { #category : 'resetting' }
 LzmaReader >> resetDictionary: size [
-	"Forget all bytes. Nobody reads the old ones any more."
+	"Forget all bytes. Nobody reads the old ones any more. A window that grew for a dictionary of another size can be too large to exist together with the next one, so begin with a small one again."
 
-	dictionarySize := size max: 4096.
+	| newSize |
+	newSize := size max: 4096.
+	newSize = dictionarySize ifFalse: [ window := ByteArray new: 1024 ].
+	dictionarySize := newSize.
 	window at: 1 put: 0.
 	written := 1.
 	origin := 1.
@@ -540,9 +545,9 @@ LzmaReader >> setProperties: aByte [
 	literalPositionMask := (1 bitShift: literalPositionBits) - 1.
 	positionMask := (1 bitShift: aByte // 45) - 1.
 	size := 1860 + (768 bitShift: literalContextBits + literalPositionBits).
-	probabilities size = size ifFalse: [
-			owner checkMemory: size * 8.
-			probabilities := Array new: size ]
+	probabilities size = size ifTrue: [ ^ self ].
+	owner checkMemory: size * 8.
+	probabilities := Array new: size
 ]
 
 { #category : 'errors' }

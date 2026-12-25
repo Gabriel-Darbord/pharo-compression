@@ -107,6 +107,21 @@ XzEncoderTest >> testMemory [
 ]
 
 { #category : 'tests' }
+XzEncoderTest >> testMemoryOfSeveralStreams [
+	"Streams with dictionaries of different sizes need no more memory together than the largest one alone. One and a half times its dictionary, and a little more, is always enough."
+
+	| sizes packed |
+	sizes := #( 262144 524288 1048576 ).
+	packed := sizes collect: [ :size | Xz compress: (ByteArray new: size) ].
+	#( 1 2 3 ) permutationsDo: [ :order |
+			| decoder |
+			decoder := Xz decoderOnBytes:
+				           (ByteArray streamContents: [ :stream | order do: [ :each | stream nextPutAll: (packed at: each) ] ]).
+			decoder maximumMemory: 1900000.
+			self assert: (decoder skip: SmallInteger maxVal) equals: sizes sum ]
+]
+
+{ #category : 'tests' }
 XzEncoderTest >> testNoiseIsStored [
 	"Bytes that LZMA cannot make smaller take three bytes more for each 64 KB. After them, the rest is compressed again."
 

@@ -27,7 +27,8 @@ export PYTHONDONTWRITEBYTECODE=1
 export SNAPPY_LIBRARY=${SNAPPY_LIBRARY:-$references/libsnappy.so}
 testdata=$references/snappy/testdata
 
-# Sends a message to a check of the format, and expects a report without anything wrong.
+# Sends a message to a check of the format, and expects a report without anything wrong. Too much
+# time or memory is wrong too: CompressionCheck compares them with its limits.
 failed=0
 pharo() {
   local report
@@ -56,11 +57,13 @@ for format in $formats; do
   run reference.py pack "$format" "$WORK/originals" "$WORK/packed"
   pharo "$format" "read: '$WORK/packed' comparedTo: '$WORK/originals'"
   pharo "$format" "readInPieces: '$WORK/packed' comparedTo: '$WORK/originals'"
+  pharo "$format" "readWithLittleMemory: '$WORK/packed' comparedTo: '$WORK/originals'"
 
   echo "== $format: damaged data"
   run reference.py damage "$format" "$WORK/packed" $((count * 4)) 1 "$WORK/damaged" "$WORK/verdicts"
   pharo "$format" "judge: '$WORK/damaged' comparedTo: '$WORK/verdicts'"
   pharo "$format" "judgeInPieces: '$WORK/damaged' comparedTo: '$WORK/verdicts'"
+  pharo "$format" "judgeWithLittleMemory: '$WORK/damaged' comparedTo: '$WORK/verdicts'"
   [[ "$format" != Lz* ]] || continue # these are only read here
 
   echo "== $format: $count inputs that Pharo writes"

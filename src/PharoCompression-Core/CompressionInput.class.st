@@ -66,6 +66,17 @@ CompressionInput >> buffer [
 ]
 
 { #category : 'filling' }
+CompressionInput >> bufferSizeFor: size [
+	"The buffer that has room for so many bytes. If those that are not read yet fill more than half of it, it is twice as large: moving them for each small piece would cost more and more time."
+
+	| kept |
+	kept := limit - index.
+	^ (size > buffer size or: [ kept * 2 > buffer size ])
+		  ifTrue: [ kept * 2 max: size ]
+		  ifFalse: [ buffer size ]
+]
+
+{ #category : 'filling' }
 CompressionInput >> ensure: count [
 	"Try to have so many bytes in the buffer after `index`. Answer false if the data ends before that."
 
@@ -118,13 +129,14 @@ CompressionInput >> limit [
 
 { #category : 'filling' }
 CompressionInput >> makeRoomFor: size [
-	"Move the bytes that are not read yet to the front. If they fill more than half of the buffer, take one that is twice as large: moving them for each small piece would cost more and more time."
+	"Move the bytes that are not read yet to the front, or to a larger buffer."
 
-	| kept target |
+	| kept newSize target |
 	kept := limit - index.
-	target := (size > buffer size or: [ kept * 2 > buffer size ])
-		          ifTrue: [ ByteArray new: (kept * 2 max: size) ]
-		          ifFalse: [ buffer ].
+	newSize := self bufferSizeFor: size.
+	target := newSize = buffer size
+		          ifTrue: [ buffer ]
+		          ifFalse: [ ByteArray new: newSize ].
 	target
 		replaceFrom: 1
 		to: kept
@@ -136,14 +148,26 @@ CompressionInput >> makeRoomFor: size [
 	limit := kept
 ]
 
+{ #category : 'filling' }
+CompressionInput >> memoryForNextPiece [
+	"What my buffers take if I get one more piece. The old one and a larger one exist together for a moment. Somebody who keeps all bytes here can ask this before it happens."
+
+	| newSize |
+	limit + pieceSize > buffer size ifFalse: [ ^ buffer size ].
+	newSize := self bufferSizeFor: limit - index + pieceSize.
+	^ newSize = buffer size
+		  ifTrue: [ newSize ]
+		  ifFalse: [ buffer size + newSize ]
+]
+
 { #category : 'reading' }
 CompressionInput >> need: count [
 	"Have so many bytes in the buffer, or signal that the data ends too early."
 
 	limit - index < count ifFalse: [ ^ self ].
-	(self ensure: count) ifFalse: [
-			index := limit.
-			self signalTruncated ]
+	(self ensure: count) ifTrue: [ ^ self ].
+	index := limit.
+	self signalTruncated
 ]
 
 { #category : 'reading' }
