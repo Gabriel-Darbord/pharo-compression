@@ -1,0 +1,74 @@
+name: CI
+
+# Every push and pull request runs this workflow, so its gate always reports.
+# changes.yml tells whether the tests read what the change touches; if not,
+# they are skipped and take no runner. Pharo 15 runs in optional.yml.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.tests == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        smalltalk: [ Pharo64-13, Pharo64-14 ]
+    name: ${{ matrix.smalltalk }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: ${{ matrix.smalltalk }}
+      - run: smalltalkci -s ${{ matrix.smalltalk }}
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        timeout-minutes: 15
+
+      # The checks against the native libraries, with the image of the step before.
+      - name: Get the native libraries and the test files
+        run: |
+          checks/get-references.sh "$RUNNER_TEMP/references"
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --requirement checks/requirements.txt
+        timeout-minutes: 10
+      - name: Compare with the native libraries
+        run: checks/run.sh "$SMALLTALK_CI_VM" "$SMALLTALK_CI_IMAGE" "$RUNNER_TEMP/references" 200
+        env:
+          PYTHON: ${{ runner.temp }}/python/bin/python
+        timeout-minutes: 30
+      - name: Exchange Avro files with Python
+        run: checks/avro.sh "$SMALLTALK_CI_VM" "$SMALLTALK_CI_IMAGE"
+        env:
+          PYTHON: ${{ runner.temp }}/python/bin/python
+        timeout-minutes: 10
+      - name: Read archives of other programs
+        run: checks/tar.sh "$SMALLTALK_CI_VM" "$SMALLTALK_CI_IMAGE"
+        env:
+          PYTHON: ${{ runner.temp }}/python/bin/python
+        timeout-minutes: 10
+
+  # The one check to require: it passes when every job above passed, or was
+  # skipped because the change touches nothing it checks. A skipped matrix job
+  # reports under its unexpanded name, so requiring the matrix's own names
+  # would wait forever.
+  gate:
+    name: All jobs passed
+    needs: [changes, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check every job
+        run: test "${{ needs.changes.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}" = true

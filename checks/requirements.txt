@@ -1,0 +1,6 @@
+# Framed Snappy, which the library of Google does not have
+cramjam==2.15.1
+# Files of Avro. The package avro needs python-snappy for its codec snappy
+avro==1.12.2
+fastavro==1.14.0
+python-snappy==0.7.3
